@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@tailwindcss/line-clamp": "^0.4.4",
+    "jsonwebtoken": "^9.0.3"
+  }
+}

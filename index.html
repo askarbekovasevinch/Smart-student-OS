@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Talaba+ | Talabalik boshqaruv tizimi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.6.1/socket.io.min.js"></script>
+  <style>
+/* ═══════════════════════════════════════
+   RESET & DESIGN TOKENS
+═══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;
+  --bg2:#e6effc;
+  --surface:#95b8e9;
+  --surface2:#162236;
+  --border:#809ac6;
+  --border2:#263d60;
+  --accent:#38bdf8;
+  --accent-dim:rgba(56,189,248,.12);
+  --green:#4ade80;
+  --yellow:#fbbf24;
+  --red:#f87171;
+  --purple:#a78bfa;
+  --text:#4a6da5;
+  --text2:#8fa8c8;
+  --text3:#5a7695;
+  --radius:12px;
+  --sidebar-w:256px;
+  --font:"Outfit",sans-serif;
+  --mono:"JetBrains Mono",monospace;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:9px}
+input,select,textarea,button{font-family:var(--font)}
+a{text-decoration:none;color:inherit}
+
+/* ═══════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════ */
+.hidden{display:none!important}
+.flex{display:flex}
+.flex-col{flex-direction:column}
+.items-center{align-items:center}
+.justify-between{justify-content:space-between}
+.gap-2{gap:8px}.gap-3{gap:12px}.gap-4{gap:16px}
+.mt-2{margin-top:8px}.mt-4{margin-top:16px}.mt-6{margin-top:24px}
+.mb-4{margin-bottom:16px}.mb-6{margin-bottom:24px}
+.w-full{width:100%}
+.text-muted{color:var(--text2)}
+.text-sm{font-size:13px}
+.text-xs{font-size:11px}
+.text-accent{color:var(--accent)}
+.text-green{color:var(--green)}
+.text-red{color:var(--red)}
+.text-yellow{color:var(--yellow)}
+.text-purple{color:var(--purple)}
+.font-bold{font-weight:700}
+.font-mono{font-family:var(--mono)}
+.rounded{border-radius:var(--radius)}
+.truncate{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ═══════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .18s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#060b14}
+.btn-primary:hover{background:#7dd3fc;transform:translateY(-1px);box-shadow:0 8px 24px rgba(56,189,248,.25)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:hover{color:var(--text);border-color:var(--accent);background:var(--accent-dim)}
+.btn-danger{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.3)}
+.btn-danger:hover{background:rgba(248,113,113,.2)}
+.btn-sm{padding:7px 14px;font-size:13px}
+.btn-lg{padding:14px 28px;font-size:16px;border-radius:10px}
+.btn-icon{padding:8px;border-radius:8px;background:transparent;border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all .15s}
+.btn-icon:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   FORM ELEMENTS
+═══════════════════════════════════════ */
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px}
+.form-input{width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);padding:11px 14px;border-radius:8px;font-size:14px;font-family:var(--font);transition:border-color .2s,box-shadow .2s;outline:none}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.1)}
+.form-input::placeholder{color:var(--text3)}
+.form-input[type="date"]{color-scheme:dark}
+select.form-input option{background:var(--surface)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+textarea.form-input{resize:vertical;min-height:90px}
+
+/* ═══════════════════════════════════════
+   BADGE & TAGS
+═══════════════════════════════════════ */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.badge-accent{background:var(--accent-dim);color:var(--accent)}
+.badge-green{background:rgba(74,222,128,.1);color:var(--green)}
+.badge-yellow{background:rgba(251,191,36,.1);color:var(--yellow)}
+.badge-red{background:rgba(248,113,113,.1);color:var(--red)}
+.badge-purple{background:rgba(167,139,250,.1);color:var(--purple)}
+.badge-gray{background:rgba(255,255,255,.06);color:var(--text2)}
+
+/* ═══════════════════════════════════════
+   CARDS
+═══════════════════════════════════════ */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:16px;font-weight:700}
+.card-body{padding:22px}
+.card:hover{border-color:var(--border2)}
+
+/* ═══════════════════════════════════════
+   MODAL
+═══════════════════════════════════════ */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:36px;width:100%;max-width:440px;animation:slideUp .28s;position:relative}
+.modal-lg{max-width:580px}
+.modal-close{position:absolute;top:14px;right:14px;background:var(--surface2);border:none;color:var(--text2);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.modal-close:hover{color:var(--text);background:var(--border2)}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes slideUp{from{transform:translateY(16px);opacity:0}}
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+#toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{padding:13px 18px;border-radius:10px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:10px;animation:slideUp .25s;box-shadow:0 8px 32px rgba(0,0,0,.4);max-width:320px}
+.toast-success{background:#0d2a1a;border:1px solid rgba(74,222,128,.4);color:var(--green)}
+.toast-error{background:#2a0d0d;border:1px solid rgba(248,113,113,.4);color:var(--red)}
+.toast-info{background:var(--surface2);border:1px solid var(--border2);color:var(--text)}
+
+/* ═══════════════════════════════════════
+   AVATAR
+═══════════════════════════════════════ */
+.avatar{display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:700;color:#fff;flex-shrink:0;background:linear-gradient(135deg,var(--accent),var(--purple))}
+.avatar-sm{width:32px;height:32px;font-size:13px}
+.avatar-md{width:40px;height:40px;font-size:16px}
+.avatar-lg{width:56px;height:56px;font-size:22px}
+
+/* ═══════════════════════════════════════
+   LANDING PAGE
+═══════════════════════════════════════ */
+#page-landing{min-height:100vh;display:flex;flex-direction:column}
+
+/* Navbar */
+.land-nav{display:flex;align-items:center;justify-content:space-between;padding:20px 64px;border-bottom:1px solid var(--border);background:rgba(6,11,20,.8);backdrop-filter:blur(16px);position:sticky;top:0;z-index:100}
+.land-logo{font-size:22px;font-weight:900;letter-spacing:-1px}
+.land-logo span{color:var(--accent)}
+.land-nav-links{display:flex;gap:28px}
+.land-nav-links a{font-size:14px;font-weight:500;color:var(--text2);transition:color .2s}
+.land-nav-links a:hover{color:var(--text)}
+.land-nav-actions{display:flex;gap:10px}
+
+/* Hero */
+.hero{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:80px 24px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 800px 500px at 50% -10%,rgba(56,189,248,.07),transparent),radial-gradient(ellipse 400px 400px at 80% 80%,rgba(167,139,250,.05),transparent)}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:99px;background:var(--accent-dim);border:1px solid rgba(56,189,248,.3);color:var(--accent);font-size:13px;font-weight:700;margin-bottom:32px;animation:slideUp .5s .1s both}
+.hero h1{font-size:clamp(44px,8vw,88px);font-weight:900;line-height:1.02;letter-spacing:-3px;max-width:860px;margin-bottom:24px;animation:slideUp .5s .2s both}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{font-size:18px;color:var(--text2);max-width:520px;line-height:1.7;margin-bottom:40px;animation:slideUp .5s .3s both;font-weight:400}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;animation:slideUp .5s .4s both}
+.hero-stats{display:flex;gap:40px;margin-top:64px;animation:slideUp .5s .5s both}
+.hero-stat{text-align:center}
+.hero-stat-num{font-size:32px;font-weight:900;color:var(--accent);line-height:1}
+.hero-stat-label{font-size:13px;color:var(--text2);margin-top:4px}
+
+/* Features */
+.features-section{padding:100px 64px;background:var(--bg2);border-top:1px solid var(--border)}
+.section-eyebrow{text-align:center;font-size:13px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:2px;margin-bottom:14px}
+.section-title{text-align:center;font-size:clamp(28px,4vw,44px);font-weight:900;letter-spacing:-1.5px;margin-bottom:16px}
+.section-subtitle{text-align:center;color:var(--text2);font-size:17px;max-width:500px;margin:0 auto 60px;line-height:1.6}
+.features-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;max-width:1200px;margin:0 auto}
+.feature-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:28px;cursor:default;transition:all .22s;position:relative;overflow:hidden}
+.feature-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent-dim),transparent);opacity:0;transition:opacity .22s}
+.feature-card:hover{border-color:var(--accent);transform:translateY(-4px);box-shadow:0 16px 48px rgba(56,189,248,.08)}
+.feature-card:hover::before{opacity:1}
+.feature-card-icon{font-size:36px;margin-bottom:18px;position:relative}
+.feature-card h3{font-size:17px;font-weight:800;margin-bottom:8px;position:relative}
+.feature-card p{color:var(--text2);font-size:14px;line-height:1.65;position:relative}
+
+/* Footer landing */
+.land-footer{padding:32px 64px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;color:var(--text3);font-size:13px}
+
+/* ═══════════════════════════════════════
+   DASHBOARD LAYOUT
+═══════════════════════════════════════ */
+#page-dashboard{display:none;min-height:100vh}
+.layout{display:flex;min-height:100vh}
+
+/* Sidebar */
+.sidebar{width:var(--sidebar-w);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:60}
+.sidebar-brand{padding:24px 20px 16px;border-bottom:1px solid var(--border)}
+.sidebar-logo{font-size:20px;font-weight:900;letter-spacing:-1px;color:var(--text)}
+.sidebar-logo span{color:var(--accent)}
+.sidebar-logo sub{font-size:11px;font-weight:600;color:var(--text3);display:block;letter-spacing:.5px;margin-top:2px}
+.sidebar-nav{flex:1;padding:12px;overflow-y:auto}
+.nav-section-label{padding:12px 10px 6px;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;cursor:pointer;font-size:14px;font-weight:500;color:var(--text2);transition:all .15s;margin-bottom:1px;user-select:none}
+.nav-item:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.nav-item.active{background:var(--accent-dim);color:var(--accent);font-weight:600}
+.nav-item .nav-icon{font-size:17px;width:20px;text-align:center;flex-shrink:0}
+.sidebar-user{padding:14px;border-top:1px solid var(--border)}
+.sidebar-user-card{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;background:rgba(255,255,255,.03)}
+.sidebar-user-info{flex:1;min-width:0}
+.sidebar-user-name{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-user-role{font-size:11px;color:var(--text3);margin-top:1px}
+.logout-btn{width:100%;margin-top:8px;font-size:12px;padding:7px}
+
+/* Main area */
+.main-area{flex:1;margin-left:var(--sidebar-w);display:flex;flex-direction:column;min-height:100vh}
+.topbar{height:60px;background:var(--bg2);border-bottom:1px solid var(--border);padding:0 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar-title{font-size:18px;font-weight:800;letter-spacing:-.5px}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.page-content{padding:28px 32px;flex:1}
+
+/* ═══════════════════════════════════════
+   HOME / DASHBOARD
+═══════════════════════════════════════ */
+.welcome-banner{background:linear-gradient(135deg,var(--surface2),var(--surface));border:1px solid var(--border2);border-radius:16px;padding:28px 32px;margin-bottom:28px;display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden}
+.welcome-banner::before{content:'';position:absolute;right:-40px;top:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(85, 170, 207, 0.08),transparent)}
+.welcome-title{font-size:26px;font-weight:900;letter-spacing:-.5px;margin-bottom:4px}
+.welcome-sub{color:var(--text2);font-size:15px}
+.verified-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:rgba(74,222,128,.08);border:1px solid rgba(74,222,128,.25);border-radius:99px;font-size:12px;font-weight:700;color:var(--green);margin-top:12px}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:28px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+.stat-card-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.stat-card-value{font-size:30px;font-weight:900;line-height:1;margin-bottom:4px}
+.stat-card-change{font-size:12px;color:var(--green);font-weight:600}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+
+/* Schedule in card */
+.schedule-row{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--border);transition:background .12s}
+.schedule-row:last-child{border-bottom:none}
+.schedule-row:hover{background:rgba(255,255,255,.02)}
+.schedule-time{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--accent);min-width:48px}
+.schedule-info{flex:1}
+.schedule-subject{font-size:15px;font-weight:700;margin-bottom:2px}
+.schedule-meta{font-size:12px;color:var(--text2)}
+.now-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:4px;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Grades */
+.grade-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.grade-row:last-child{border-bottom:none}
+.grade-subject{font-size:14px;font-weight:600}
+.grade-val{font-size:18px;font-weight:900;color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   ITEMS LIST (problems, ideas, services)
+═══════════════════════════════════════ */
+.items-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+.items-header-left{display:flex;flex-direction:column;gap:4px}
+.items-header-left h2{font-size:14px;font-weight:600;color:var(--text2)}
+.search-filter-row{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.search-filter-row .form-input{flex:1;min-width:200px}
+.search-filter-row select{min-width:150px;flex:0}
+.items-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.item-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;cursor:default;transition:border-color .2s}
+.item-card:hover{border-color:var(--border2)}
+.item-card-title{font-size:16px;font-weight:800;margin-bottom:8px;line-height:1.3}
+.item-card-desc{font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.item-card-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.upvote-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:7px;background:var(--bg2);border:1px solid var(--border);color:var(--text2);cursor:pointer;font-size:13px;font-weight:600;font-family:var(--font);transition:all .18s}
+.upvote-btn:hover,.upvote-btn.voted{background:var(--accent-dim);border-color:rgba(56,189,248,.4);color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   LIBRARY
+═══════════════════════════════════════ */
+.books-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.book-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;transition:all .2s;cursor:default}
+.book-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.book-cover{width:64px;height:82px;background:linear-gradient(135deg,var(--accent-dim),rgba(167,139,250,.1));border:1px solid var(--border2);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:16px}
+.book-title{font-size:15px;font-weight:700;margin-bottom:4px;line-height:1.3}
+.book-author{font-size:13px;color:var(--text2);margin-bottom:12px}
+.book-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.avail-text{font-size:12px;font-weight:700}
+
+/* ═══════════════════════════════════════
+   STAFF
+═══════════════════════════════════════ */
+.staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.staff-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;text-align:center;transition:all .2s;cursor:default}
+.staff-card:hover{border-color:var(--border2);transform:translateY(-3px)}
+.staff-avatar{margin:0 auto 16px}
+.staff-name{font-size:16px;font-weight:800;margin-bottom:4px}
+.staff-pos{font-size:13px;color:var(--text2);margin-bottom:6px}
+.staff-dept{font-size:12px;color:var(--text3);margin-bottom:14px}
+.staff-contacts{display:flex;flex-direction:column;gap:6px}
+.staff-contact-item{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--accent)}
+
+/* ═══════════════════════════════════════
+   SCHEDULE PAGE
+═══════════════════════════════════════ */
+.week-tabs{display:flex;gap:4px;margin-bottom:24px;flex-wrap:wrap}
+.week-tab{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text2);transition:all .15s}
+.week-tab.active{background:var(--accent-dim);border-color:rgba(56,189,248,.4);color:var(--accent)}
+.week-tab:hover:not(.active){background:rgba(255,255,255,.04);color:var(--text)}
+.schedule-add-form{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:20px;overflow:hidden}
+.schedule-full-list{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.schedule-full-item{display:flex;align-items:center;gap:16px;padding:16px 22px;border-bottom:1px solid var(--border);transition:background .12s}
+.schedule-full-item:last-child{border-bottom:none}
+.schedule-full-item:hover{background:rgba(255,255,255,.02)}
+.color-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.sfi-time{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent);min-width:100px}
+.sfi-body{flex:1}
+.sfi-subject{font-size:15px;font-weight:700;margin-bottom:2px}
+.sfi-meta{font-size:12px;color:var(--text2)}
+.sfi-actions{display:flex;gap:6px}
+
+/* ═══════════════════════════════════════
+   CLUBS
+═══════════════════════════════════════ */
+.clubs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.club-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:26px;transition:all .2s;cursor:default}
+.club-card:hover{border-color:var(--border2);transform:translateY(-3px)}
+.club-icon{font-size:40px;margin-bottom:16px}
+.club-name{font-size:18px;font-weight:800;margin-bottom:6px}
+.club-desc{font-size:14px;color:var(--text2);margin-bottom:14px;line-height:1.6}
+.club-meta{font-size:13px;color:var(--text3);margin-bottom:14px}
+.club-meta span{margin-right:16px}
+
+/* ═══════════════════════════════════════
+   ATTENDANCE / QR
+═══════════════════════════════════════ */
+.qr-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:36px;text-align:center;max-width:420px;margin:0 auto}
+.qr-box{width:200px;height:200px;border:2px solid var(--border2);border-radius:12px;margin:24px auto;display:flex;align-items:center;justify-content:center;font-size:80px;background:var(--bg2);position:relative}
+.qr-timer{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--accent)}
+.qr-progress{width:100%;height:4px;background:var(--border);border-radius:2px;margin-top:8px;overflow:hidden}
+.qr-progress-bar{height:100%;background:var(--accent);border-radius:2px;transition:width 1s linear}
+.attendance-list{margin-top:28px}
+.att-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.att-row:last-child{border-bottom:none}
+
+/* ═══════════════════════════════════════
+   RANDOM CHAT
+═══════════════════════════════════════ */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 145px);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.chat-topbar{padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px}
+.chat-partner-info{flex:1}
+.chat-partner-name{font-size:15px;font-weight:700}
+.chat-partner-status{font-size:12px;color:var(--green)}
+.chat-messages{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px}
+.chat-bubble{max-width:68%;padding:11px 16px;border-radius:14px;font-size:15px;line-height:1.5;word-break:break-word}
+.bubble-me{align-self:flex-end;background:var(--accent);color:#060b14;border-bottom-right-radius:4px;font-weight:500}
+.bubble-them{align-self:flex-start;background:var(--surface2);border:1px solid var(--border);border-bottom-left-radius:4px}
+.bubble-sys{align-self:center;font-size:12px;color:var(--text3);padding:4px 12px;background:rgba(255,255,255,.04);border-radius:99px}
+.bubble-time{font-size:10px;margin-top:4px;opacity:.55;font-family:var(--mono)}
+.chat-typing{font-size:12px;color:var(--text3);padding:4px 22px}
+.chat-input-row{padding:14px 18px;border-top:1px solid var(--border);display:flex;gap:10px}
+.chat-input-row .form-input{flex:1}
+.chat-waiting-screen{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:40px}
+.chat-big-icon{font-size:64px;margin-bottom:8px}
+
+/* ═══════════════════════════════════════
+   PROFILE PAGE
+═══════════════════════════════════════ */
+.profile-header{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;display:flex;align-items:flex-start;gap:24px;margin-bottom:24px}
+.profile-avatar-wrap{position:relative}
+.profile-avatar{width:80px;height:80px;font-size:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
+.profile-name{font-size:24px;font-weight:900;letter-spacing:-.5px;margin-bottom:4px}
+.profile-email{font-size:14px;color:var(--text2);margin-bottom:10px}
+.profile-tags{display:flex;gap:8px;flex-wrap:wrap}
+.profile-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.profile-stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center}
+.profile-stat-val{font-size:28px;font-weight:900;color:var(--accent);margin-bottom:4px}
+.profile-stat-label{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px}
+
+/* ═══════════════════════════════════════
+   EMPTY STATE & LOADER
+═══════════════════════════════════════ */
+.empty-state{text-align:center;padding:64px 24px;color:var(--text3)}
+.empty-state-icon{font-size:56px;margin-bottom:14px;display:block}
+.empty-state h3{font-size:18px;font-weight:700;color:var(--text2);margin-bottom:8px}
+.empty-state p{font-size:14px;line-height:1.6}
+.loader-wrap{display:flex;align-items:center;justify-content:center;padding:60px;color:var(--text3)}
+.spinner{width:32px;height:32px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin-right:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════ */
+@media(max-width:768px){
+  .land-nav{padding:16px 20px}
+  .land-nav-links{display:none}
+  .features-section{padding:60px 20px}
+  .sidebar{transform:translateX(-100%)}
+  .main-area{margin-left:0}
+  .page-content{padding:20px 16px}
+  .form-row,.form-row3{grid-template-columns:1fr}
+  .grid-2{grid-template-columns:1fr}
+  .hero-stats{flex-wrap:wrap;gap:24px}
+  .profile-stats{grid-template-columns:repeat(2,1fr)}
+}
+  </style>
+</head>
+<body>
+<div id="toast-container"></div>
+
+<!-- ═══════════════════════════════ LANDING ═══════════════════════════════ -->
+<div id="page-landing">
+  <nav class="land-nav">
+    <div class="land-logo">Talaba<span>+</span></div>
+    <div class="land-nav-links">
+      <a href="#features">Imkoniyatlar</a>
+      <a href="#about">Haqida</a>
+      <a href="#contact">Aloqa</a>
+    </div>
+    <div class="land-nav-actions">
+      <button class="btn btn-ghost btn-sm" onclick="openAuth('login')">Kirish</button>
+      <button class="btn btn-primary btn-sm" onclick="openAuth('register')">Ro'yxatdan o'tish</button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="hero-eyebrow">✦ Yangi avlod talaba platformasi</div>
+    <h1>Talabalikni <em>yangi</em><br/>bosqichga olib chiq</h1>
+    <p>Masalalar, jadval, kutubxona va hamjamiyat — hammasi bir joyda. Zamonaviy texnologiyalar bilan.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary btn-lg" onclick="openAuth('register')">Bepul boshlash →</button>
+      <button class="btn btn-ghost btn-lg" onclick="openAuth('login')">Kirish</button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hero-stat-num">8+</div><div class="hero-stat-label">Modul</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">QR</div><div class="hero-stat-label">Smart Davomat</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">AI</div><div class="hero-stat-label">Aqlli tizim</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">∞</div><div class="hero-stat-label">Imkoniyatlar</div></div>
+    </div>
+  </section>
+
+  <section class="features-section" id="features">
+    <div class="section-eyebrow">Imkoniyatlar</div>
+    <div class="section-title">Keng funksional platforma</div>
+    <div class="section-subtitle">Talabaning kundalik ehtiyojlari uchun yagona ekotizim</div>
+    <div class="features-grid">
+      <div class="feature-card"><div class="feature-card-icon">📅</div><h3>Dars Jadvali</h3><p>Haftalik jadvalingizni yarating, darslarni kuzating va bildirishnomalar oling.</p></div>
+      <div class="feature-card"><div class="feature-card-icon">📚</div><h3>Elektron Kutubxona</h3><p>Kitoblarni qidiring, bron qiling va elektron resurslardan foydalaning.</p></div>
+      <div class="feature-card"><div class="feature-card-icon">🚨</div><h3>Muammolar</h3><p>Talabalar muammolarini bildiring, ovoz bering va yechim kuting.</p></div>
+      <div class="feature-card"><div class="feature-card-icon">💡</div><h3>G'oyalar</h3><p>Yangi g'oyalarni taklif qiling, jamoa bilan muhokama qiling.</p></div>
+      <div class="feature-card"><div class="feature-card-icon">👔</div><h3>Xodimlar Ma'lumoti</h3><p>Dekanlar, o'qituvchilar va barcha xodimlarning kontaktlari.</p></div>
+      <div class="feature-card"><div class="feature-card-icon">🛠</div><h3>Xizmatlar Bozori</h3><p>Ijara, repetitor, ish izlash — talabalar uchun e'lonlar taxtasi.</p></div>
+      <div class="feature-card"><div class="feature-card-icon">🏆</div><h3>Talaba Klublari</h3><p>Sport, texnologiya, san'at — yuzdan ortiq klub va sektsiya.</p></div>
+      <div class="feature-card"><div class="feature-card-icon">💬</div><h3>Random Chat</h3><p>Boshqa talabalar bilan anonim real-time suhbat, yangi tanishlar.</p></div>
+      <div class="feature-card"><div class="feature-card-icon">📲</div><h3>Smart QR Davomat</h3><p>Dinamik QR kod orqali 10 soniyada davomat — HEMIS integratsiyasi.</p></div>
+    </div>
+  </section>
+
+  <footer class="land-footer">
+    <div class="land-logo" style="font-size:16px;">Talaba<span>+</span></div>
+    <div>© 2026 Talaba+ · Najot ta'lim · SevimliCodes tomonidan ishlab chiqilgan</div>
+    <div style="display:flex;gap:16px">
+      <a href="https://t.me/askarbekova_s" style="color:var(--text3);font-size:13px;" target="_blank">Telegram</a>
+    </div>
+  </footer>
+</div>
+
+<!-- ═══════════════════════════════ AUTH MODAL ═══════════════════════════════ -->
+<div id="auth-overlay" class="overlay hidden">
+  <div class="modal" style="position:relative">
+    <button class="modal-close" onclick="closeAuth()">×</button>
+
+    <!-- Login -->
+    <div id="auth-login">
+      <div style="margin-bottom:28px;">
+        <div style="font-size:13px;color:var(--accent);font-weight:700;margin-bottom:8px;">KIRISH</div>
+        <h2 style="font-size:26px;font-weight:900;letter-spacing:-.5px;">Xush kelibsiz!</h2>
+        <p style="color:var(--text2);font-size:14px;margin-top:6px;">Hisobingizga kiring</p>
+      </div>
+      <div class="form-group"><label class="form-label">Email</label><input id="li-email" class="form-input" type="email" placeholder="Enter your email"/></div>
+      <div class="form-group"><label class="form-label">Parol</label><input id="li-pass" class="form-input" type="password" placeholder="••••••••"/></div>
+      <button class="btn btn-primary w-full btn-lg mt-4" onclick="doLogin()">Kirish →</button>
+      <p style="text-align:center;margin-top:16px;font-size:14px;color:var(--text2)">Hisobingiz yo'qmi? <a onclick="switchAuth('register')" style="color:var(--accent);cursor:pointer;">Ro'yxatdan o'ting</a></p>
+    </div>
+
+    <!-- Register -->
+    <div id="auth-register" class="hidden">
+      <div style="margin-bottom:24px;">
+        <div style="font-size:13px;color:var(--accent);font-weight:700;margin-bottom:8px;">RO'YXAT</div>
+        <h2 style="font-size:26px;font-weight:900;letter-spacing:-.5px;">Hisob yarating</h2>
+        <p style="color:var(--text2);font-size:14px;margin-top:6px;">Talaba+ ga qo'shiling</p>
+      </div>
+      <div class="form-group"><label class="form-label">To'liq ism</label><input id="re-name" class="form-input" placeholder="Full name"/></div>
+      <div class="form-group"><label class="form-label">Email</label><input id="re-email" class="form-input" type="email" placeholder="Enter your email"/></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Fakultet</label><input id="re-faculty" class="form-input" placeholder="Kompyuter Injiniring"/></div>
+        <div class="form-group"><label class="form-label">Kurs</label>
+          <select id="re-year" class="form-input">
+            <option value="1">1-kurs</option><option value="2">2-kurs</option>
+            <option value="3">3-kurs</option><option value="4" selected>4-kurs</option>
+            <option value="5">5-kurs</option><option value="6">6-kurs</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Parol</label><input id="re-pass" class="form-input" type="password" placeholder="Kamida 6 ta belgi"/></div>
+      <button class="btn btn-primary w-full btn-lg mt-4" onclick="doRegister()">Ro'yxatdan o'tish →</button>
+      <p style="text-align:center;margin-top:16px;font-size:14px;color:var(--text2)">Hisobingiz bormi? <a onclick="switchAuth('login')" style="color:var(--accent);cursor:pointer;">Kirish</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ DASHBOARD ═══════════════════════════════ -->
+<div id="page-dashboard">
+  <div class="layout">
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+      <div class="sidebar-brand">
+        <div class="sidebar-logo">Talaba<span>+</span><sub>Student Platform</sub></div>
+      </div>
+      <div class="sidebar-nav">
+        <div class="nav-section-label">Asosiy</div>
+        <div class="nav-item active" data-page="home" onclick="navigate('home',this)"><span class="nav-icon">🏠</span>Dashboard</div>
+        <div class="nav-item" data-page="schedule" onclick="navigate('schedule',this)"><span class="nav-icon">📅</span>Dars Jadvali</div>
+        <div class="nav-item" data-page="library" onclick="navigate('library',this)"><span class="nav-icon">📚</span>Kutubxona</div>
+        <div class="nav-item" data-page="attendance" onclick="navigate('attendance',this)"><span class="nav-icon">📲</span>QR Davomat</div>
+        <div class="nav-section-label" style="margin-top:8px;">Hamjamiyat</div>
+        <div class="nav-item" data-page="problems" onclick="navigate('problems',this)"><span class="nav-icon">🚨</span>Muammolar</div>
+        <div class="nav-item" data-page="ideas" onclick="navigate('ideas',this)"><span class="nav-icon">💡</span>G'oyalar</div>
+        <div class="nav-item" data-page="services" onclick="navigate('services',this)"><span class="nav-icon">🛠</span>Xizmatlar</div>
+        <div class="nav-item" data-page="clubs" onclick="navigate('clubs',this)"><span class="nav-icon">🏆</span>Klublar</div>
+        <div class="nav-section-label" style="margin-top:8px;">Aloqa</div>
+        <div class="nav-item" data-page="staff" onclick="navigate('staff',this)"><span class="nav-icon">👔</span>Xodimlar</div>
+        <div class="nav-item" data-page="chat" onclick="navigate('chat',this)"><span class="nav-icon">💬</span>Random Chat</div>
+        <div class="nav-item" data-page="profile" onclick="navigate('profile',this)"><span class="nav-icon">👤</span>Profil</div>
+      </div>
+      <div class="sidebar-user">
+        <div class="sidebar-user-card">
+          <div class="avatar avatar-sm" id="sb-avatar">A</div>
+          <div class="sidebar-user-info">
+            <div class="sidebar-user-name" id="sb-name">Foydalanuvchi</div>
+            <div class="sidebar-user-role" id="sb-role">Talaba</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost logout-btn" onclick="logout()">Chiqish</button>
+      </div>
+    </nav>
+
+    <!-- MAIN -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-right">
+          <span style="font-size:13px;color:var(--text3);" id="topbar-date"></span>
+        </div>
+      </header>
+      <main class="page-content" id="page-content"></main>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   CONFIG & STATE
+═══════════════════════════════════════════════════ */
+const API = 'http://localhost:5000/api';
+let USER = null;
+let TOKEN = localStorage.getItem('tp_token');
+let socket = null;
+let chatState = { status:'idle', roomId:null }; // idle | waiting | chatting
+
+/* ═══════════════════════════════════════════════════
+   DEMO DATA (API yo'q bo'lganda)
+═══════════════════════════════════════════════════ */
+const D = {
+  user: { _id:'u1', name:'Ali Valiyev', email:'ali@tatu.uz', faculty:'Kompyuter Injiniring', year:4, gpa:4.6, credits:18, totalCredits:24, role:'student', studentId:'TATU-2021-001' },
+  schedule: [
+    {_id:'s1',dayOfWeek:0,startTime:'08:30',endTime:'10:00',subject:'Algoritmlar va Ma\'lumotlar Tuzilmasi',type:'lecture',room:'B-204',teacher:'Prof. Karimov',color:'#38bdf8'},
+    {_id:'s2',dayOfWeek:0,startTime:'10:15',endTime:'11:45',subject:'Tizimli Dizayn',type:'seminar',room:'A-101',teacher:'Dr. Toshmatova',color:'#a78bfa'},
+    {_id:'s3',dayOfWeek:0,startTime:'13:00',endTime:'14:30',subject:'Akademik Ingliz Tili',type:'practice',room:'C-305',teacher:'Umarova G.',color:'#4ade80'},
+    {_id:'s4',dayOfWeek:1,startTime:'08:30',endTime:'10:00',subject:'Matematik Tahlil',type:'lecture',room:'A-210',teacher:'Prof. Yusupov',color:'#fbbf24'},
+    {_id:'s5',dayOfWeek:1,startTime:'11:00',endTime:'12:30',subject:'Tarmoqlar va Protokollar',type:'lab',room:'Lab-2',teacher:'Komilov B.',color:'#f87171'},
+    {_id:'s6',dayOfWeek:2,startTime:'09:00',endTime:'10:30',subject:'Python Dasturlash',type:'practice',room:'Lab-1',teacher:'Ergashev A.',color:'#4ade80'},
+    {_id:'s7',dayOfWeek:3,startTime:'08:30',endTime:'10:00',subject:'Operatsion Tizimlar',type:'lecture',room:'B-101',teacher:'Dr. Nazarov',color:'#38bdf8'},
+    {_id:'s8',dayOfWeek:4,startTime:'10:00',endTime:'11:30',subject:'Veb Dasturlash',type:'seminar',room:'A-312',teacher:'Xoliqov R.',color:'#a78bfa'},
+  ],
+  books: [
+    {_id:'b1',title:'Algoritmlar va Ma\'lumotlar Tuzilmasi',author:'Thomas H. Cormen',category:'Informatika',totalCopies:5,borrowings:[],isDigital:false,availableCopies:5},
+    {_id:'b2',title:'Clean Code',author:'Robert C. Martin',category:'Dasturlash',totalCopies:3,borrowings:[],isDigital:true,availableCopies:3},
+    {_id:'b3',title:'Design Patterns',author:'Gang of Four',category:'Arxitektura',totalCopies:4,borrowings:[{isReturned:false}],isDigital:false,availableCopies:3},
+    {_id:'b4',title:'JavaScript: The Good Parts',author:'Douglas Crockford',category:'Dasturlash',totalCopies:6,borrowings:[],isDigital:true,availableCopies:6},
+    {_id:'b5',title:'Veb dasturlash asoslari',author:'A. Tursunov',category:'Veb',totalCopies:10,borrowings:[],isDigital:false,availableCopies:10},
+    {_id:'b6',title:'Ma\'lumotlar bazasi',author:'M. Yusupov',category:'Ma\'lumotlar Bazasi',totalCopies:8,borrowings:[],isDigital:false,availableCopies:8},
+    {_id:'b7',title:'Kiberxavfsizlik asoslari',author:'B. Karimov',category:'Xavfsizlik',totalCopies:5,borrowings:[],isDigital:true,availableCopies:5},
+    {_id:'b8',title:'Python dasturlash',author:'E. Rahimov',category:'Dasturlash',totalCopies:7,borrowings:[],isDigital:true,availableCopies:7},
+  ],
+  problems: [
+    {_id:'p1',title:'Oshxona sifati keskin yomonlashdi',description:'So\'nggi 2 haftada taom sifati pasaydi, narxlar oshdi. Ko\'plab talabalar norozi.',category:'canteen',status:'open',upvotes:['a','b','c','d','e','f'],createdAt:new Date(Date.now()-86400000*2),isAnonymous:false,author:{name:'Jamshid T.'},comments:[]},
+    {_id:'p2',title:'7-bino liftlari buzilgan',description:'Liftlar 3 haftadan beri ishlamayapti. 9-qavatga chiqishda kattalar qiynalmoqda.',category:'dormitory',status:'in_progress',upvotes:['a','b','c','d','e'],createdAt:new Date(Date.now()-86400000*5),isAnonymous:false,author:{name:'Malika X.'},comments:[]},
+    {_id:'p3',title:'WiFi ulanish muammolari',description:'Kutubxonada internet tezligi juda past, dars paytida video darslar ko\'rib bo\'lmaydi.',category:'other',status:'open',upvotes:['a','b','c'],createdAt:new Date(Date.now()-3600000*3),isAnonymous:true,author:{name:'Anonim talaba'},comments:[]},
+  ],
+  ideas: [
+    {_id:'i1',title:'Online dars jadvali ilovasi',description:'Dars jadvalini mobil ilova orqali ko\'rish, bildirishnoma olish va o\'zgartirish imkoniyati bo\'lsa ajoyib bo\'lar edi.',tags:['texnologiya','ta\'lim'],upvotes:['a','b','c','d'],status:'approved',createdAt:new Date(Date.now()-86400000*3),author:{name:'Dilshod A.'},comments:[]},
+    {_id:'i2',title:'Talabalar savdo maydoni',description:'Talabalar o\'rtasida kitob, o\'quv qurollari va boshqa narsalarni almashish yoki sotish uchun platforma.',tags:['hamjamiyat','iqtisodiyot'],upvotes:['a','b'],status:'pending',createdAt:new Date(Date.now()-86400000*1),author:{name:'Nodira S.'},comments:[]},
+    {_id:'i3',title:'Ish beri uchun talabalar tanlovi',description:'Yaxshi o\'qigan talabalar uchun loyihalarda ishtirok etish va amaliyot o\'tash dasturi.',tags:['karyera','ta\'lim'],upvotes:['a','b','c','d','e','f','g'],status:'implemented',createdAt:new Date(Date.now()-86400000*10),author:{name:'Bobur K.'},comments:[]},
+  ],
+  staff: [
+    {_id:'st1',name:'Prof. Dr. Aziz Karimov',position:'Rektor',department:'Rektorat',phone:'+998 71 238 64 82',email:'rektor@tatu.uz',room:'Rektorat, 1-qavat'},
+    {_id:'st2',name:'Dr. Malika Toshmatova',position:'O\'quv ishlari prorektori',department:'Prorektorat',phone:'+998 71 238 64 83',email:'prorektor1@tatu.uz',room:'A-korpus, 2-qavat'},
+    {_id:'st3',name:'Sardor Xolmatov',position:'Dekan — Dasturiy Injiniring',department:'Dasturiy Injiniring',phone:'+998 71 238 64 90',email:'di.dekan@tatu.uz',room:'A-201'},
+    {_id:'st4',name:'Nilufar Ergasheva',position:'Dekan — Axborot Tizimlari',department:'Axborot Tizimlari',phone:'+998 71 238 64 91',email:'at.dekan@tatu.uz',room:'B-101'},
+    {_id:'st5',name:'Bobur Qodirov',position:'Dekanat xodimi',department:'Dasturiy Injiniring',phone:'+998 71 238 64 92',email:'di.dekanat@tatu.uz',room:'A-202',workingHours:'Du-Ju 9:00–17:00'},
+    {_id:'st6',name:'Xurshid Nazarov',position:'Kutubxona mudiri',department:'Kutubxona',phone:'+998 71 238 64 95',email:'library@tatu.uz',room:'Kutubxona, K-001'},
+  ],
+  services: [
+    {_id:'sv1',title:'1 xonali kvartira ijaraga beriladi',description:'Universitdan 5 daqiqa yurish masofasida, mebellar bor, kommunal to\'langan.',category:'rental',price:1200000,priceType:'per_hour',contact:'+998 90 123 45 67',location:'Yoshlar ko\'chasi',author:{name:'Sarvar H.'},isActive:true},
+    {_id:'sv2',title:'Matematika va Fizika darslari',description:'DTM, IELTS va oliy maktab dasturi bo\'yicha tayyorlov darslari. 5 yillik tajriba.',category:'tutoring',price:200000,priceType:'per_hour',contact:'+998 91 234 56 78',author:{name:'Dilorom K.'},isActive:true},
+    {_id:'sv3',title:'Frontend dasturlash o\'rgataman',description:'HTML, CSS, JavaScript, React. Boshlang\'ichdan o\'rta darajagacha.',category:'tutoring',price:300000,priceType:'per_hour',contact:'+998 93 345 67 89',author:{name:'Alisher T.'},isActive:true},
+  ],
+  clubs: [
+    {_id:'cl1',name:'AI & Robotics Club',category:'tech',description:'Sun\'iy intellekt, machine learning va robotika loyihalari.',meetingTime:'Seshanba, 17:00',location:'B-315',members:Array(12).fill(0),maxMembers:30,isOpen:true},
+    {_id:'cl2',name:'Futbol Klubi',category:'sport',description:'Talabalar futbol musobaqalari va haftalik mashg\'ulotlar.',meetingTime:'Payshanba, 16:00',location:'Stadion',members:Array(18).fill(0),maxMembers:22,isOpen:true},
+    {_id:'cl3',name:'Kitobxonlar Klubi',category:'academic',description:'Oylik kitob muhokamasi, adabiy kechalar va tanlovlar.',meetingTime:'Juma, 15:00',location:'Kutubxona 3-zal',members:Array(8).fill(0),maxMembers:25,isOpen:true},
+    {_id:'cl4',name:'Web Dev Club',category:'tech',description:'Veb texnologiyalar, hackathon tayyorgarligi va real loyihalar.',meetingTime:'Chorshanba, 18:00',location:'A-312 (Lab)',members:Array(24).fill(0),maxMembers:40,isOpen:true},
+    {_id:'cl5',name:'Raqs va San\'at',category:'art',description:'Milliy va zamonaviy raqslar, sahnalashtirish va konsertlar.',meetingTime:'Dushanba, 17:30',location:'Aktoviy zal',members:Array(32).fill(0),maxMembers:50,isOpen:true},
+    {_id:'cl6',name:'Foto va Video',category:'art',description:'Fotografiya, videomontaj, YouTube uchun kontent yaratish.',meetingTime:'Shanba, 14:00',location:'Media markaz',members:Array(15).fill(0),maxMembers:30,isOpen:true},
+  ],
+  grades: [
+    {subject:'Algoritmlar',grade:5.0},
+    {subject:'Matematik Tahlil',grade:4.5},
+    {subject:'Ingliz Tili',grade:4.2},
+    {subject:'Python',grade:5.0},
+    {subject:'Operatsion Tizimlar',grade:3.8},
+  ]
+};
+
+/* ═══════════════════════════════════════════════════
+   API HELPER
+═══════════════════════════════════════════════════ */
+async function api(method, path, body) {
+  try {
+    const res = await fetch(API + path, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const data = await res.json();
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════════════ */
+function openAuth(type) {
+  document.getElementById('auth-overlay').classList.remove('hidden');
+  switchAuth(type);
+}
+function closeAuth() { document.getElementById('auth-overlay').classList.add('hidden'); }
+function switchAuth(type) {
+  document.getElementById('auth-login').classList.toggle('hidden', type !== 'login');
+  document.getElementById('auth-register').classList.toggle('hidden', type !== 'register');
+}
+
+async function doLogin() {
+  const email = v('li-email'), password = v('li-pass');
+  if (!email || !password) return toast('Email va parolni kiriting', 'error');
+
+  const data = await api('POST', '/auth/login', { email, password });
+  if (data?.token) {
+    TOKEN = data.token;
+    localStorage.setItem('tp_token', TOKEN);
+    USER = data.user;
+  } else {
+    // Demo rejim
+    USER = { ...D.user, email };
+    toast('Demo rejimda kirildi ✓');
+  }
+  enterDash();
+}
+
+async function doRegister() {
+  const name = v('re-name'), email = v('re-email'), password = v('re-pass'),
+        faculty = v('re-faculty'), year = document.getElementById('re-year').value;
+  if (!name || !email || !password) return toast('Majburiy maydonlarni to\'ldiring', 'error');
+  if (password.length < 6) return toast('Parol kamida 6 ta belgi bo\'lishi kerak', 'error');
+
+  const data = await api('POST', '/auth/register', { name, email, password, faculty, year: parseInt(year) });
+  if (data?.token) {
+    TOKEN = data.token;
+    localStorage.setItem('tp_token', TOKEN);
+    USER = data.user;
+    toast('Muvaffaqiyatli ro\'yxatdan o\'tildi!');
+  } else {
+    USER = { ...D.user, name, email, faculty, year: parseInt(year) };
+    toast('Demo rejimda ro\'yxatdan o\'tildi ✓');
+  }
+  enterDash();
+}
+
+function enterDash() {
+  closeAuth();
+  document.getElementById('page-landing').classList.add('hidden');
+  document.getElementById('page-dashboard').style.display = 'block';
+  const u = USER || D.user;
+  el('sb-name').textContent = u.name?.split(' ')[0] || 'Talaba';
+  el('sb-role').textContent = u.faculty || 'Talaba';
+  el('sb-avatar').textContent = (u.name || 'T')[0].toUpperCase();
+  el('topbar-date').textContent = new Date().toLocaleDateString('uz-UZ', { weekday:'long', day:'numeric', month:'long' });
+  navigate('home');
+  initSocket();
+}
+
+function logout() {
+  TOKEN = null; USER = null;
+  localStorage.removeItem('tp_token');
+  socket?.disconnect();
+  document.getElementById('page-dashboard').style.display = 'none';
+  document.getElementById('page-landing').classList.remove('hidden');
+}
+
+/* ═══════════════════════════════════════════════════
+   ROUTING
+═══════════════════════════════════════════════════ */
+const PAGE_TITLES = {
+  home:'Dashboard', schedule:'Dars Jadvali', library:'Kutubxona',
+  attendance:'QR Davomat', problems:'Muammolar', ideas:'G\'oyalar',
+  services:'Xizmatlar', clubs:'Talaba Klublari', staff:'Universitet Xodimlari',
+  chat:'Random Chat', profile:'Profil',
+};
+
+function navigate(page, el_) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  (el_ || document.querySelector(`[data-page="${page}"]`))?.classList.add('active');
+  el('topbar-title').textContent = PAGE_TITLES[page] || page;
+  const renderers = {
+    home, schedule, library, attendance, problems, ideas,
+    services, clubs, staff: staffPage, chat, profile
+  };
+  (renderers[page] || (() => setContent('<div class="empty-state"><span class="empty-state-icon">🚧</span><h3>Tez orada</h3></div>')))();
+}
+
+function setContent(html) { el('page-content').innerHTML = html; }
+function el(id) { return document.getElementById(id); }
+function v(id) { return (document.getElementById(id)?.value || '').trim(); }
+function qs(sel) { return document.querySelector(sel); }
+
+/* ═══════════════════════════════════════════════════
+   HOME PAGE
+═══════════════════════════════════════════════════ */
+function home() {
+  const u = USER || D.user;
+  const todayIdx = ((new Date().getDay() + 6) % 7); // 0=Du ... 4=Ju
+  const todayClasses = D.schedule.filter(s => s.dayOfWeek === todayIdx);
+  const now = new Date();
+  const nowTime = now.getHours() * 60 + now.getMinutes();
+
+  setContent(`
+    <div class="welcome-banner">
+      <div>
+        <div class="welcome-title">Xush kelibsiz, ${u.name?.split(' ')[0] || 'Talaba'} 👋</div>
+        <div class="welcome-sub">Bugungi o'zlashtirish va rejalaringiz</div>
+        <div class="verified-badge">✓ Tasdiqlangan Talaba — ${u.faculty || 'TATU'}</div>
+      </div>
+      <div style="font-size:48px;opacity:.3">🎓</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-card-label">Joriy GPA</div>
+        <div class="stat-card-value text-accent">${u.gpa || 4.6}</div>
+        <div class="stat-card-change">↑ +0.2 o'sdi</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">O'zlashtirish</div>
+        <div class="stat-card-value">92%</div>
+        <div class="stat-card-change">↑ +5% bu oy</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Kreditlar</div>
+        <div class="stat-card-value">${u.credits || 18}<span style="font-size:16px;color:var(--text3)"> / ${u.totalCredits || 24}</span></div>
+        <div class="stat-card-change">${(u.totalCredits||24) - (u.credits||18)} ta qoldi</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Bugungi darslar</div>
+        <div class="stat-card-value">${todayClasses.length}</div>
+        <div class="stat-card-change">${todayClasses.filter(s=>{ const [h,m]=s.startTime.split(':').map(Number); return h*60+m <= nowTime && nowTime <= (h*60+m+90); }).length > 0 ? '1 ta hozir davom etmoqda':'Hamma dars bo\'ldi'}</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h3>📅 Bugungi Darslar</h3>
+          <button class="btn btn-ghost btn-sm" onclick="navigate('schedule')">Barchasi →</button>
+        </div>
+        ${todayClasses.length ? todayClasses.map(s => {
+          const [h,m] = s.startTime.split(':').map(Number);
+          const isNow = h*60+m <= nowTime && nowTime <= h*60+m+90;
+          return `<div class="schedule-row">
+            <div class="schedule-time">${s.startTime}</div>
+            <div style="width:8px;height:8px;border-radius:50%;background:${s.color};flex-shrink:0"></div>
+            <div class="schedule-info">
+              <div class="schedule-subject">${s.subject}</div>
+              <div class="schedule-meta">${typeLabel(s.type)} · ${s.room} · ${s.teacher}</div>
+            </div>
+            ${isNow ? '<span class="badge badge-green"><span class="now-dot"></span>HOZIR</span>' : ''}
+          </div>`;
+        }).join('') : '<div style="padding:30px 22px;text-align:center;color:var(--text3);">Bugun dars yo\'q 🎉</div>'}
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>📊 So'nggi Baholar</h3>
+          <button class="btn btn-ghost btn-sm" onclick="navigate('profile')">Transkript →</button>
+        </div>
+        <div style="padding:0 22px">
+          ${D.grades.map(g => `
+            <div class="grade-row">
+              <span class="grade-subject">${g.subject}</span>
+              <span class="grade-val">${g.grade}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+/* ═══════════════════════════════════════════════════
+   SCHEDULE PAGE
+═══════════════════════════════════════════════════ */
+const DAYS = ['Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba','Yakshanba'];
+const TYPES = { lecture:'Ma\'ruza', seminar:'Seminar', practice:'Amaliyot', lab:'Laboratoriya' };
+
+let schedDay = ((new Date().getDay() + 6) % 7);
+let showAddSched = false;
+
+function typeLabel(t) { return TYPES[t] || t; }
+
+function schedule() {
+  const filtered = D.schedule.filter(s => s.dayOfWeek === schedDay);
+  setContent(`
+    <div class="items-header">
+      <div class="items-header-left">
+        <h2 style="font-size:14px;font-weight:600;color:var(--text2);">${D.schedule.length} ta dars, ${DAYS.filter((_,i) => D.schedule.some(s=>s.dayOfWeek===i)).length} kun</h2>
+      </div>
+      <button class="btn btn-primary" onclick="toggleAddSched()">+ Dars qo'shish</button>
+    </div>
+
+    <div id="add-sched-form" style="display:${showAddSched?'block':'none'}" class="card mb-4">
+      <div class="card-header"><h3>Yangi dars qo'shish</h3><button class="btn-icon" onclick="toggleAddSched()">×</button></div>
+      <div class="card-body">
+        <div class="form-row3">
+          <div class="form-group"><label class="form-label">Fan nomi</label><input id="ns-subj" class="form-input" placeholder="Matematika"/></div>
+          <div class="form-group"><label class="form-label">O'qituvchi</label><input id="ns-teach" class="form-input" placeholder="Prof. Karimov"/></div>
+          <div class="form-group"><label class="form-label">Xona</label><input id="ns-room" class="form-input" placeholder="A-101"/></div>
+        </div>
+        <div class="form-row3">
+          <div class="form-group"><label class="form-label">Turi</label>
+            <select id="ns-type" class="form-input">
+              <option value="lecture">Ma'ruza</option><option value="seminar">Seminar</option>
+              <option value="practice">Amaliyot</option><option value="lab">Laboratoriya</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Kun</label>
+            <select id="ns-day" class="form-input">
+              ${DAYS.map((d,i)=>`<option value="${i}" ${i===schedDay?'selected':''}>${d}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Rang</label><input id="ns-color" class="form-input" type="color" value="#38bdf8" style="height:43px;padding:4px"/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Boshlanish</label><input id="ns-start" class="form-input" type="time" value="08:30"/></div>
+          <div class="form-group"><label class="form-label">Tugash</label><input id="ns-end" class="form-input" type="time" value="10:00"/></div>
+        </div>
+        <button class="btn btn-primary" onclick="addSched()">Saqlash</button>
+        <button class="btn btn-ghost" onclick="toggleAddSched()" style="margin-left:8px">Bekor qilish</button>
+      </div>
+    </div>
+
+    <div class="week-tabs">
+      ${DAYS.map((d,i) => {
+        const cnt = D.schedule.filter(s=>s.dayOfWeek===i).length;
+        return `<button class="week-tab ${i===schedDay?'active':''}" onclick="setSchedDay(${i})">
+          ${d} ${cnt>0?`<span style="margin-left:4px;font-size:11px;color:var(--text3)">(${cnt})</span>`:''}
+        </button>`;
+      }).join('')}
+    </div>
+
+    <div class="schedule-full-list">
+      ${filtered.length ? filtered.sort((a,b)=>a.startTime.localeCompare(b.startTime)).map(s=>`
+        <div class="schedule-full-item">
+          <div class="color-dot" style="background:${s.color}"></div>
+          <div class="sfi-time">${s.startTime} – ${s.endTime}</div>
+          <div class="sfi-body">
+            <div class="sfi-subject">${s.subject}</div>
+            <div class="sfi-meta">${typeLabel(s.type)} · ${s.room} · ${s.teacher}</div>
+          </div>
+          <div class="sfi-actions">
+            <button class="btn-icon" onclick="deleteSched('${s._id}')" title="O'chirish">🗑</button>
+          </div>
+        </div>
+      `).join('') : `<div class="empty-state"><span class="empty-state-icon">📭</span><h3>${DAYS[schedDay]} dars yo'q</h3><p>Dars qo'shish uchun yuqoridagi tugmani bosing</p></div>`}
+    </div>
+  `);
+}
+
+function setSchedDay(d) { schedDay = d; schedule(); }
+function toggleAddSched() { showAddSched = !showAddSched; schedule(); }
+
+function addSched() {
+  const subj = v('ns-subj');
+  if (!subj) return toast('Fan nomini kiriting', 'error');
+  const item = {
+    _id: 's' + Date.now(),
+    subject: subj, teacher: v('ns-teach'), room: v('ns-room'),
+    type: document.getElementById('ns-type').value,
+    dayOfWeek: parseInt(document.getElementById('ns-day').value),
+    startTime: document.getElementById('ns-start').value,
+    endTime: document.getElementById('ns-end').value,
+    color: document.getElementById('ns-color').value,
+  };
+  D.schedule.push(item);
+  schedDay = item.dayOfWeek;
+  showAddSched = false;
+  toast('Dars qo\'shildi ✓');
+  schedule();
+  api('POST', '/schedule', item);
+}
+
+function deleteSched(id) {
+  const i = D.schedule.findIndex(s => s._id === id);
+  if (i > -1) { D.schedule.splice(i,1); toast('Dars o\'chirildi'); schedule(); }
+  api('DELETE', `/schedule/${id}`);
+}
+
+/* ═══════════════════════════════════════════════════
+   LIBRARY PAGE
+═══════════════════════════════════════════════════ */
+let bookSearch = '', bookCat = '', bookFilter = '';
+
+function library() {
+  let books = D.books.filter(b => {
+    const q = bookSearch.toLowerCase();
+    const matchQ = !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q);
+    const matchC = !bookCat || b.category === bookCat;
+    const matchF = !bookFilter || (bookFilter === 'available' ? b.availableCopies > 0 : b.isDigital);
+    return matchQ && matchC && matchF;
+  });
+
+  const cats = [...new Set(D.books.map(b => b.category))];
+
+  setContent(`
+    <div class="search-filter-row">
+      <input class="form-input" placeholder="🔍 Kitob nomi yoki muallif..." value="${bookSearch}" oninput="bookSearch=this.value;library()"/>
+      <select class="form-input" onchange="bookCat=this.value;library()">
+        <option value="">Barcha toifalar</option>
+        ${cats.map(c=>`<option ${bookCat===c?'selected':''}>${c}</option>`).join('')}
+      </select>
+      <select class="form-input" onchange="bookFilter=this.value;library()">
+        <option value="">Barchasi</option>
+        <option value="available" ${bookFilter==='available'?'selected':''}>Mavjud</option>
+        <option value="digital" ${bookFilter==='digital'?'selected':''}>Elektron</option>
+      </select>
+    </div>
+    <div style="margin-bottom:16px;font-size:13px;color:var(--text2);">${books.length} ta kitob topildi</div>
+    <div class="books-grid">
+      ${books.map(b => {
+        const avail = b.availableCopies > 0;
+        const emojis = {'Informatika':'💻','Dasturlash':'⌨️','Arxitektura':'🏗','Veb':'🌐','Ma\'lumotlar Bazasi':'🗄','Xavfsizlik':'🔒'};
+        return `<div class="book-card">
+          <div class="book-cover">${emojis[b.category]||'📖'}</div>
+          <div class="book-title">${b.title}</div>
+          <div class="book-author">${b.author}</div>
+          <div class="book-meta">
+            <span class="badge badge-gray">${b.category}</span>
+            <span class="avail-text ${avail?'text-green':'text-red'}">${avail?`✓ ${b.availableCopies} ta`:'✗ Mavjud emas'}</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-direction:column">
+            ${avail?`<button class="btn btn-primary btn-sm w-full" onclick="borrowBook('${b._id}')">📌 Bron qilish</button>`:''}
+            ${b.isDigital?`<button class="btn btn-ghost btn-sm w-full">📥 Yuklab olish</button>`:''}
+            ${!avail&&!b.isDigital?`<button class="btn btn-ghost btn-sm w-full" style="opacity:.5" disabled>Kutish ro'yxati</button>`:''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `);
+}
+
+function borrowBook(id) {
+  const b = D.books.find(x => x._id === id);
+  if (!b || b.availableCopies <= 0) return toast('Kitob mavjud emas', 'error');
+  b.borrowings.push({ userId: USER?._id || 'me', isReturned: false });
+  b.availableCopies--;
+  const due = new Date(Date.now() + 14*86400000);
+  toast(`"${b.title}" — ${due.toLocaleDateString('uz-UZ')} gacha bron qilindi ✓`);
+  library();
+  api('POST', `/library/borrow/${id}`);
+}
+
+/* ═══════════════════════════════════════════════════
+   PROBLEMS PAGE
+═══════════════════════════════════════════════════ */
+let showAddProblem = false;
+
+function problems() {
+  setContent(`
+    <div class="items-header">
+      <div class="items-header-left">
+        <h2>${D.problems.length} ta muammo bildirilib, ${D.problems.filter(p=>p.status==='resolved').length} tasi hal qilingan</h2>
+      </div>
+      <button class="btn btn-primary" onclick="toggleAddProb()">+ Muammo bildirish</button>
+    </div>
+
+    <div id="add-prob-form" style="display:${showAddProblem?'block':'none'}" class="card mb-4">
+      <div class="card-header"><h3>Yangi muammo</h3><button class="btn-icon" onclick="toggleAddProb()">×</button></div>
+      <div class="card-body">
+        <div class="form-group"><label class="form-label">Sarlavha</label><input id="np-title" class="form-input" placeholder="Muammo sarlavhasi..."/></div>
+        <div class="form-group"><label class="form-label">Batafsil tavsif</label><textarea id="np-desc" class="form-input" rows="4" placeholder="Muammoni to'liq yozing..."></textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Toifa</label>
+            <select id="np-cat" class="form-input">
+              <option value="academic">Ta'lim</option><option value="canteen">Oshxona</option>
+              <option value="dormitory">Yotoqxona</option><option value="transport">Transport</option><option value="other">Boshqa</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Ustuvorlik</label>
+            <select id="np-pri" class="form-input">
+              <option value="low">Past</option><option value="medium" selected>O'rta</option><option value="high">Yuqori</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="display:flex;align-items:center;gap:10px;">
+          <input type="checkbox" id="np-anon" style="accent-color:var(--accent);width:16px;height:16px"/>
+          <label for="np-anon" style="font-size:14px;cursor:pointer">Anonim holda yuborish</label>
+        </div>
+        <button class="btn btn-primary" onclick="submitProblem()">Yuborish</button>
+        <button class="btn btn-ghost" onclick="toggleAddProb()" style="margin-left:8px">Bekor qilish</button>
+      </div>
+    </div>
+
+    <div class="search-filter-row">
+      <select class="form-input" onchange="filterProblems(this.value)">
+        <option value="">Barcha toifalar</option>
+        <option value="academic">Ta'lim</option><option value="canteen">Oshxona</option>
+        <option value="dormitory">Yotoqxona</option><option value="transport">Transport</option><option value="other">Boshqa</option>
+      </select>
+      <select class="form-input" onchange="sortProblems(this.value)">
+        <option value="new">Eng yangi</option><option value="votes">Ko'p ovozli</option>
+      </select>
+    </div>
+
+    <div class="items-grid" id="problems-grid">
+      ${renderProblems(D.problems)}
+    </div>
+  `);
+}
+
+function renderProblems(list) {
+  const statusColors = { open:'badge-red', in_progress:'badge-yellow', resolved:'badge-green' };
+  const statusLabels = { open:'Ochiq', in_progress:'Jarayonda', resolved:'Hal qilindi' };
+  const catLabels = { academic:'Ta\'lim', canteen:'Oshxona', dormitory:'Yotoqxona', transport:'Transport', other:'Boshqa' };
+  return list.map(p => `
+    <div class="item-card">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span class="badge badge-gray">${catLabels[p.category]||p.category}</span>
+        <span class="badge ${statusColors[p.status]||'badge-gray'}">${statusLabels[p.status]||p.status}</span>
+        ${p.isAnonymous?'<span class="badge badge-gray">Anonim</span>':''}
+      </div>
+      <div class="item-card-title">${p.title}</div>
+      <div class="item-card-desc">${p.description}</div>
+      <div class="item-card-footer">
+        <button class="upvote-btn" onclick="upvoteProblem('${p._id}',this)">▲ ${p.upvotes.length} ovoz</button>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="text-sm text-muted">💬 ${p.comments?.length||0}</span>
+          <span class="text-xs text-muted">${timeAgo(p.createdAt)}</span>
+        </div>
+      </div>
+      ${p.adminReply?`<div style="margin-top:12px;padding:10px 14px;background:rgba(74,222,128,.06);border:1px solid rgba(74,222,128,.2);border-radius:8px;font-size:13px;color:var(--green)">✓ Admin javobi: ${p.adminReply}</div>`:''}
+    </div>
+  `).join('');
+}
+
+function toggleAddProb() { showAddProblem = !showAddProblem; problems(); }
+function filterProblems(cat) { el('problems-grid').innerHTML = renderProblems(cat ? D.problems.filter(p=>p.category===cat) : D.problems); }
+function sortProblems(s) { const sorted = [...D.problems].sort((a,b)=> s==='votes' ? b.upvotes.length-a.upvotes.length : b.createdAt-a.createdAt); el('problems-grid').innerHTML = renderProblems(sorted); }
+
+function upvoteProblem(id, btn) {
+  const p = D.problems.find(x=>x._id===id);
+  if (!p) return;
+  const uid = USER?._id || 'me';
+  const idx = p.upvotes.indexOf(uid);
+  if (idx > -1) p.upvotes.splice(idx,1); else p.upvotes.push(uid);
+  btn.innerHTML = `▲ ${p.upvotes.length} ovoz`;
+  btn.classList.toggle('voted', p.upvotes.includes(uid));
+  api('POST', `/problems/${id}/upvote`);
+}
+
+function submitProblem() {
+  const title = v('np-title'), desc = v('np-desc');
+  if (!title||!desc) return toast('Sarlavha va tavsifni kiriting', 'error');
+  const p = {
+    _id: 'p' + Date.now(), title, description: desc,
+    category: document.getElementById('np-cat').value,
+    priority: document.getElementById('np-pri').value,
+    isAnonymous: document.getElementById('np-anon').checked,
+    status:'open', upvotes:[], comments:[],
+    createdAt: new Date(),
+    author: { name: document.getElementById('np-anon').checked ? 'Anonim talaba' : (USER?.name||'Talaba') }
+  };
+  D.problems.unshift(p);
+  showAddProblem = false;
+  toast('Muammo yuborildi ✓');
+  problems();
+  api('POST', '/problems', p);
+}
+
+/* ═══════════════════════════════════════════════════
+   IDEAS PAGE
+═══════════════════════════════════════════════════ */
+let showAddIdea = false;
+
+function ideas() {
+  const statusBadge = { pending:'badge-yellow', approved:'badge-accent', implemented:'badge-green', rejected:'badge-red' };
+  const statusLabel = { pending:'Kutilmoqda', approved:'Tasdiqlandi', implemented:'Amalga oshirildi', rejected:'Rad etildi' };
+
+  setContent(`
+    <div class="items-header">
+      <div class="items-header-left">
+        <h2>${D.ideas.length} ta g'oya taklif qilingan</h2>
+      </div>
+      <button class="btn btn-primary" onclick="toggleAddIdea()">+ G'oya taklif qilish</button>
+    </div>
+
+    <div id="add-idea-form" style="display:${showAddIdea?'block':'none'}" class="card mb-4">
+      <div class="card-header"><h3>Yangi g'oya</h3><button class="btn-icon" onclick="toggleAddIdea()">×</button></div>
+      <div class="card-body">
+        <div class="form-group"><label class="form-label">Sarlavha</label><input id="ni-title" class="form-input" placeholder="G'oya sarlavhasi..."/></div>
+        <div class="form-group"><label class="form-label">Batafsil tavsif</label><textarea id="ni-desc" class="form-input" rows="4" placeholder="G'oyangizni to'liq tushuntiring..."></textarea></div>
+        <div class="form-group"><label class="form-label">Teglar (vergul bilan)</label><input id="ni-tags" class="form-input" placeholder="ta'lim, texnologiya, hamjamiyat"/></div>
+        <button class="btn btn-primary" onclick="submitIdea()">Yuborish</button>
+        <button class="btn btn-ghost" onclick="toggleAddIdea()" style="margin-left:8px">Bekor qilish</button>
+      </div>
+    </div>
+
+    <div class="items-grid">
+      ${D.ideas.map(idea => `
+        <div class="item-card">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <span class="badge ${statusBadge[idea.status]||'badge-gray'}">${statusLabel[idea.status]||idea.status}</span>
+            ${idea.tags.map(t=>`<span class="badge badge-purple" style="font-size:11px">${t}</span>`).join('')}
+          </div>
+          <div class="item-card-title">${idea.title}</div>
+          <div class="item-card-desc">${idea.description}</div>
+          <div class="item-card-footer">
+            <button class="upvote-btn ${idea.upvotes.includes(USER?._id||'me')?'voted':''}" onclick="upvoteIdea('${idea._id}',this)">
+              ▲ ${idea.upvotes.length} ovoz
+            </button>
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="text-sm text-muted">👤 ${idea.author?.name||'Noma\'lum'}</span>
+              <span class="text-xs text-muted">${timeAgo(idea.createdAt)}</span>
+            </div>
+          </div>
+          ${idea.adminComment?`<div style="margin-top:12px;padding:10px 14px;background:var(--accent-dim);border:1px solid rgba(56,189,248,.2);border-radius:8px;font-size:13px;color:var(--accent)">ℹ ${idea.adminComment}</div>`:''}
+        </div>
+      `).join('')}
+    </div>
+  `);
+}
+
+function toggleAddIdea() { showAddIdea = !showAddIdea; ideas(); }
+
+function upvoteIdea(id, btn) {
+  const idea = D.ideas.find(x=>x._id===id);
+  if (!idea) return;
+  const uid = USER?._id || 'me';
+  const idx = idea.upvotes.indexOf(uid);
+  if (idx > -1) idea.upvotes.splice(idx,1); else idea.upvotes.push(uid);
+  btn.innerHTML = `▲ ${idea.upvotes.length} ovoz`;
+  btn.classList.toggle('voted', idea.upvotes.includes(uid));
+  api('POST', `/ideas/${id}/upvote`);
+}
+
+function submitIdea() {
+  const title = v('ni-title'), desc = v('ni-desc');
+  if (!title||!desc) return toast('Sarlavha va tavsifni kiriting', 'error');
+  const tags = v('ni-tags').split(',').map(t=>t.trim()).filter(Boolean);
+  const idea = {
+    _id: 'i'+Date.now(), title, description: desc, tags,
+    upvotes:[], status:'pending', comments:[],
+    createdAt: new Date(), author:{name: USER?.name||'Talaba'}
+  };
+  D.ideas.unshift(idea);
+  showAddIdea = false;
+  toast('G\'oya yuborildi ✓');
+  ideas();
+  api('POST', '/ideas', idea);
+}
+
+/* ═══════════════════════════════════════════════════
+   STAFF PAGE
+═══════════════════════════════════════════════════ */
+let staffSearch = '';
+
+function staffPage() {
+  const list = D.staff.filter(s => {
+    const q = staffSearch.toLowerCase();
+    return !q || s.name.toLowerCase().includes(q) || s.position.toLowerCase().includes(q) || s.department?.toLowerCase().includes(q);
+  });
+
+  setContent(`
+    <div class="search-filter-row">
+      <input class="form-input" placeholder="🔍 Ism, lavozim yoki bo'lim bo'yicha qidirish..." value="${staffSearch}" oninput="staffSearch=this.value;staffPage()"/>
+    </div>
+    <div style="margin-bottom:16px;font-size:13px;color:var(--text2);">${list.length} ta xodim topildi</div>
+    <div class="staff-grid">
+      ${list.map(s => `
+        <div class="staff-card">
+          <div class="avatar avatar-lg staff-avatar">${s.name[0]}</div>
+          <div class="staff-name">${s.name}</div>
+          <div class="staff-pos">${s.position}</div>
+          <div class="staff-dept">${s.department}${s.room?` · ${s.room}`:''}</div>
+          <div class="staff-contacts">
+            <a href="tel:${s.phone}" class="staff-contact-item"><span>📞</span>${s.phone}</a>
+            <a href="mailto:${s.email}" class="staff-contact-item"><span>✉️</span>${s.email}</a>
+            ${s.workingHours?`<div class="staff-contact-item" style="color:var(--text3)"><span>🕐</span>${s.workingHours}</div>`:''}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `);
+}
+
+/* ═══════════════════════════════════════════════════
+   SERVICES PAGE
+═══════════════════════════════════════════════════ */
+let showAddService = false;
+
+function services() {
+  const catLabels = { rental:'Ijara', job:'Ish', tutoring:'Repetitor', sale:'Sotuv', other:'Boshqa' };
+  const catEmojis = { rental:'🏠', job:'💼', tutoring:'📖', sale:'🛒', other:'🛠' };
+  const priceLabels = { fixed:'Narxi', per_hour:'Soatiga', negotiable:'Kelishiladi' };
+
+  setContent(`
+    <div class="items-header">
+      <div class="items-header-left">
+        <h2>${D.services.length} ta faol e'lon</h2>
+      </div>
+      <button class="btn btn-primary" onclick="toggleAddSvc()">+ E'lon joylash</button>
+    </div>
+
+    <div id="add-svc-form" style="display:${showAddService?'block':'none'}" class="card mb-4">
+      <div class="card-header"><h3>Yangi e'lon</h3><button class="btn-icon" onclick="toggleAddSvc()">×</button></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Sarlavha</label><input id="nsv-t" class="form-input" placeholder="E'lon sarlavhasi"/></div>
+          <div class="form-group"><label class="form-label">Toifa</label>
+            <select id="nsv-cat" class="form-input">
+              <option value="rental">Ijara</option><option value="job">Ish</option>
+              <option value="tutoring">Repetitor</option><option value="sale">Sotuv</option><option value="other">Boshqa</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label class="form-label">Tavsif</label><textarea id="nsv-d" class="form-input" rows="3" placeholder="Batafsil ma'lumot..."></textarea></div>
+        <div class="form-row3">
+          <div class="form-group"><label class="form-label">Narxi (so'm)</label><input id="nsv-p" type="number" class="form-input" placeholder="0"/></div>
+          <div class="form-group"><label class="form-label">Narx turi</label>
+            <select id="nsv-pt" class="form-input">
+              <option value="fixed">Aniq narx</option><option value="per_hour">Soatiga</option><option value="negotiable">Kelishiladi</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">Telefon</label><input id="nsv-c" class="form-input" placeholder="+998 90..."/></div>
+        </div>
+        <div class="form-group"><label class="form-label">Joylashuv</label><input id="nsv-l" class="form-input" placeholder="Manzil yoki metro bekat..."/></div>
+        <button class="btn btn-primary" onclick="submitService()">Joylash</button>
+        <button class="btn btn-ghost" onclick="toggleAddSvc()" style="margin-left:8px">Bekor qilish</button>
+      </div>
+    </div>
+
+    <div class="search-filter-row">
+      <select class="form-input" onchange="filterSvc(this.value)">
+        <option value="">Barcha toifalar</option>
+        ${Object.entries(catLabels).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+      </select>
+    </div>
+
+    <div class="items-grid" id="svc-grid">
+      ${D.services.map(s => `
+        <div class="item-card">
+          <div style="margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start">
+            <span class="badge badge-purple">${catEmojis[s.category]} ${catLabels[s.category]||s.category}</span>
+          </div>
+          <div class="item-card-title">${s.title}</div>
+          <div class="item-card-desc">${s.description}</div>
+          ${s.location?`<div style="font-size:13px;color:var(--text3);margin-bottom:12px">📍 ${s.location}</div>`:''}
+          <div class="item-card-footer">
+            <div>
+              ${s.price?`<div style="font-size:18px;font-weight:800;color:var(--green)">${s.price.toLocaleString()} so'm</div>`:''}
+              ${s.price?`<div style="font-size:11px;color:var(--text3)">${priceLabels[s.priceType]||''}</div>`:''}
+            </div>
+            <a href="tel:${s.contact}" class="btn btn-ghost btn-sm">📞 Bog'lanish</a>
+          </div>
+          <div style="font-size:12px;color:var(--text3);margin-top:10px">👤 ${s.author?.name||'Noma\'lum'}</div>
+        </div>
+      `).join('')}
+    </div>
+  `);
+}
+
+function toggleAddSvc() { showAddService = !showAddService; services(); }
+function filterSvc(cat) { el('svc-grid').innerHTML = D.services.filter(s=>!cat||s.category===cat).map(s=>`<div class="item-card"><div class="item-card-title">${s.title}</div><div class="item-card-desc">${s.description}</div></div>`).join(''); }
+
+function submitService() {
+  const title = v('nsv-t'), contact = v('nsv-c');
+  if (!title||!contact) return toast('Sarlavha va telefon raqam kiriting', 'error');
+  const svc = {
+    _id:'sv'+Date.now(), title, description: v('nsv-d'),
+    category: document.getElementById('nsv-cat').value,
+    price: parseInt(v('nsv-p'))||0, priceType: document.getElementById('nsv-pt').value,
+    contact, location: v('nsv-l'), isActive:true,
+    author:{name: USER?.name||'Talaba'}
+  };
+  D.services.unshift(svc);
+  showAddService = false;
+  toast('E\'lon joylashtirildi ✓');
+  services();
+  api('POST','/services',svc);
+}
+
+/* ═══════════════════════════════════════════════════
+   CLUBS PAGE
+═══════════════════════════════════════════════════ */
+function clubs() {
+  const catEmojis = { sport:'⚽', academic:'📚', art:'🎨', tech:'💻', culture:'🎭', other:'🏆' };
+  const joinedClubs = new Set(JSON.parse(localStorage.getItem('joined_clubs')||'[]'));
+
+  setContent(`
+    <div style="margin-bottom:22px;color:var(--text2);font-size:14px">${D.clubs.length} ta klub va sektsiya mavjud</div>
+    <div class="clubs-grid">
+      ${D.clubs.map(c => {
+        const joined = joinedClubs.has(c._id);
+        const full = c.members.length >= c.maxMembers;
+        return `<div class="club-card">
+          <div class="club-icon">${catEmojis[c.category]||'🏆'}</div>
+          <span class="badge badge-purple" style="margin-bottom:12px;">${c.category}</span>
+          <div class="club-name">${c.name}</div>
+          <div class="club-desc">${c.description}</div>
+          <div class="club-meta">
+            <span>📅 ${c.meetingTime}</span>
+            <span>📍 ${c.location}</span>
+            <span>👥 ${c.members.length}/${c.maxMembers}</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            ${joined
+              ? `<button class="btn btn-ghost btn-sm" onclick="leaveClub('${c._id}',this)">Chiqish</button>`
+              : full
+                ? `<button class="btn btn-ghost btn-sm" style="opacity:.5" disabled>To'lgan</button>`
+                : `<button class="btn btn-primary btn-sm" onclick="joinClub('${c._id}',this)">Qo'shilish</button>`
+            }
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  `);
+}
+
+function joinClub(id, btn) {
+  const c = D.clubs.find(x=>x._id===id);
+  if (!c||c.members.length>=c.maxMembers) return;
+  c.members.push(USER?._id||'me');
+  const joined = new Set(JSON.parse(localStorage.getItem('joined_clubs')||'[]'));
+  joined.add(id);
+  localStorage.setItem('joined_clubs', JSON.stringify([...joined]));
+  toast(`"${c.name}" ga qo'shildingiz! ✓`);
+  clubs();
+  api('POST',`/clubs/${id}/join`);
+}
+
+function leaveClub(id) {
+  const c = D.clubs.find(x=>x._id===id);
+  if (!c) return;
+  c.members = c.members.filter(m=>m!==(USER?._id||'me'));
+  const joined = new Set(JSON.parse(localStorage.getItem('joined_clubs')||'[]'));
+  joined.delete(id);
+  localStorage.setItem('joined_clubs', JSON.stringify([...joined]));
+  toast('Klubdan chiqdingiz');
+  clubs();
+}
+
+/* ═══════════════════════════════════════════════════
+   ATTENDANCE / QR DAVOMAT
+═══════════════════════════════════════════════════ */
+let qrTimer = null, qrSeconds = 10;
+const myAttendance = [];
+
+function attendance() {
+  const todayIdx = ((new Date().getDay() + 6) % 7);
+  const todayClasses = D.schedule.filter(s => s.dayOfWeek === todayIdx);
+  const checkedIn = new Set(myAttendance.map(a => a.scheduleId));
+
+  setContent(`
+    <div class="grid-2" style="gap:28px">
+      <!-- QR Panel -->
+      <div>
+        <div class="qr-panel">
+          <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">📲 QR Davomat</h3>
+          <p style="font-size:14px;color:var(--text2);margin-bottom:20px">Dars QR kodini skanerlang va davomat bering</p>
+
+          <div id="qr-select-wrap">
+            <div class="form-group">
+              <label class="form-label">Darsni tanlang</label>
+              <select id="qr-class-sel" class="form-input" onchange="startQRTimer()">
+                <option value="">— Darsni tanlang —</option>
+                ${todayClasses.map(s=>`<option value="${s._id}">${s.startTime} · ${s.subject}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="qr-box" id="qr-box"><span id="qr-code-text" style="font-size:14px;color:var(--text3)">QR kutilmoqda</span></div>
+          <div style="font-size:14px;color:var(--text2);margin-bottom:8px">Yangilanishgacha: <span id="qr-countdown" class="text-accent font-mono">—</span> soniya</div>
+          <div class="qr-progress"><div class="qr-progress-bar" id="qr-bar" style="width:100%"></div></div>
+
+          <div style="margin-top:20px">
+            <div class="form-group"><label class="form-label">QR kodini kiriting</label>
+              <input id="qr-input" class="form-input" placeholder="Skanerlangan kod..."/>
+            </div>
+            <button class="btn btn-primary w-full" onclick="checkInAttendance()">Davomat belgilash ✓</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attendance History -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📋 Davomat tarixi</h3>
+          <span class="badge badge-green">${myAttendance.filter(a=>a.status==='present').length} ta mavjud</span>
+        </div>
+        <div style="padding:0 22px" id="att-list">
+          ${myAttendance.length
+            ? myAttendance.map(a=>`
+              <div class="att-row">
+                <div><div style="font-size:14px;font-weight:700">${a.subject}</div><div style="font-size:12px;color:var(--text3)">${new Date(a.date).toLocaleDateString('uz-UZ')}</div></div>
+                <span class="badge badge-green">✓ Qayd etildi</span>
+              </div>
+            `).join('')
+            : '<div class="empty-state" style="padding:40px 0"><span class="empty-state-icon">📭</span><p>Hali davomat yo\'q</p></div>'
+          }
+        </div>
+        <div style="padding:16px 22px;border-top:1px solid var(--border)">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px">
+            <span class="text-muted">Umumiy davomat</span>
+            <span class="font-bold">${myAttendance.length > 0 ? Math.round(myAttendance.filter(a=>a.status==='present').length/myAttendance.length*100) : 0}%</span>
+          </div>
+          <div style="width:100%;height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+            <div style="height:100%;background:var(--green);border-radius:3px;width:${myAttendance.length>0?Math.round(myAttendance.filter(a=>a.status==='present').length/myAttendance.length*100):0}%;transition:width .5s"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+function startQRTimer() {
+  const sel = document.getElementById('qr-class-sel');
+  if (!sel?.value) return;
+  clearInterval(qrTimer);
+  qrSeconds = 10;
+  generateQR(sel.value);
+  qrTimer = setInterval(() => {
+    qrSeconds--;
+    if (qrSeconds <= 0) { qrSeconds = 10; generateQR(sel.value); }
+    const cnt = document.getElementById('qr-countdown');
+    const bar = document.getElementById('qr-bar');
+    if (cnt) cnt.textContent = qrSeconds;
+    if (bar) bar.style.width = (qrSeconds / 10 * 100) + '%';
+  }, 1000);
+}
+
+function generateQR(scheduleId) {
+  // Client-side demo QR generation
+  const timeSlot = Math.floor(Date.now() / 10000);
+  const code = btoa(scheduleId + '_' + timeSlot).slice(0, 16);
+  const box = document.getElementById('qr-box');
+  const txt = document.getElementById('qr-code-text');
+  if (box && txt) {
+    box.innerHTML = `<div style="text-align:center"><div style="font-size:11px;color:var(--text3);margin-bottom:6px">QR KOD</div><div class="font-mono" style="font-size:18px;font-weight:700;color:var(--accent);word-break:break-all;padding:0 10px">${code}</div></div>`;
+    // Auto-fill input for demo
+    const inp = document.getElementById('qr-input');
+    if (inp) inp.value = code;
+    const cnt = document.getElementById('qr-countdown');
+    if (cnt) cnt.textContent = qrSeconds;
+  }
+}
+
+function checkInAttendance() {
+  const sel = document.getElementById('qr-class-sel');
+  const code = v('qr-input');
+  if (!sel?.value) return toast('Avval darsni tanlang', 'error');
+  if (!code) return toast('QR kodni kiriting', 'error');
+
+  const sched = D.schedule.find(s => s._id === sel.value);
+  if (myAttendance.find(a => a.scheduleId === sel.value)) return toast('Siz bu darsga allaqachon qayd etilgansiz!', 'error');
+
+  myAttendance.push({ scheduleId: sel.value, subject: sched?.subject||'Noma\'lum', status:'present', date: new Date() });
+  toast('Davomat muvaffaqiyatli qayd etildi! ✓');
+  attendance();
+  api('POST','/attendance/check-in',{ scheduleId: sel.value, qrCode: code });
+}
+
+/* ═══════════════════════════════════════════════════
+   CHAT PAGE
+═══════════════════════════════════════════════════ */
+function chat() {
+  setContent(`
+    <div class="chat-wrap">
+      <!-- Waiting screen -->
+      <div id="chat-waiting" class="chat-waiting-screen">
+        <div class="chat-big-icon">💬</div>
+        <h2 style="font-size:22px;font-weight:900;letter-spacing:-.5px">Random Chat</h2>
+        <p style="color:var(--text2);text-align:center;max-width:300px;line-height:1.6">Boshqa talabalar bilan anonim real-time suhbat. Kimga ulanishingiz tasodifiy!</p>
+        <button class="btn btn-primary btn-lg" onclick="startRandomChat()">Suhbat boshlash →</button>
+      </div>
+      <!-- Searching screen -->
+      <div id="chat-searching" class="chat-waiting-screen hidden">
+        <div style="font-size:48px">🔍</div>
+        <h3>Suhbatdosh qidirilmoqda...</h3>
+        <p style="color:var(--text2)">Iltimos bir oz kuting</p>
+        <div class="spinner" style="margin-top:16px"></div>
+        <button class="btn btn-ghost btn-sm mt-4" onclick="cancelChat()">Bekor qilish</button>
+      </div>
+      <!-- Active chat -->
+      <div id="chat-active" style="display:none;flex:1;flex-direction:column;">
+        <div class="chat-topbar">
+          <div class="avatar avatar-sm">A</div>
+          <div class="chat-partner-info">
+            <div class="chat-partner-name">Anonim Talaba</div>
+            <div class="chat-partner-status">● Online</div>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="endChat()">Suhbatni tugatish</button>
+        </div>
+        <div class="chat-messages" id="chat-msgs"></div>
+        <div id="chat-typing" class="chat-typing hidden">Suhbatdosh yozmoqda...</div>
+        <div class="chat-input-row">
+          <input id="chat-inp" class="form-input" placeholder="Xabar yozing..." onkeypress="if(event.key==='Enter')sendChatMsg()" oninput="sendTyping()"/>
+          <button class="btn btn-primary" onclick="sendChatMsg()">Yuborish</button>
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+let typingTimeout;
+
+function startRandomChat() {
+  el('chat-waiting').classList.add('hidden');
+  el('chat-searching').classList.remove('hidden');
+  chatState.status = 'waiting';
+
+  if (socket) {
+    socket.emit('join_random', { name:'Anonim', faculty: USER?.faculty||'' });
+  } else {
+    // Demo: simulate finding partner after 2s
+    setTimeout(() => {
+      chatState.status = 'chatting';
+      chatState.roomId = 'demo_room';
+      el('chat-searching').classList.add('hidden');
+      const active = el('chat-active');
+      if (active) active.style.display = 'flex';
+      addChatBubble('Suhbat boshlandi! Salomlashing 👋', 'sys');
+      // Simulate partner message
+      setTimeout(() => addChatBubble('Salom! Qaysi fakultetda o\'qiysiz?', 'them'), 2000);
+    }, 2000);
+  }
+}
+
+function cancelChat() {
+  chatState.status = 'idle';
+  socket?.emit('cancel_wait');
+  el('chat-searching').classList.add('hidden');
+  el('chat-waiting').classList.remove('hidden');
+}
+
+function sendChatMsg() {
+  const inp = el('chat-inp');
+  const msg = inp?.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  addChatBubble(msg, 'me');
+  if (socket && chatState.roomId) {
+    socket.emit('send_message', { roomId: chatState.roomId, message: msg });
+  } else {
+    // Demo auto-reply
+    const replies = ['Qiziq!','Ha, to\'g\'ri.','Men ham shunday o\'ylayman.','Siz qaysi kursda?','Darslar qanday ketmoqda?','Imtihonlarga tayyorlanayapsizmi?'];
+    setTimeout(() => addChatBubble(replies[Math.floor(Math.random()*replies.length)], 'them'), 1000+Math.random()*1500);
+  }
+}
+
+function sendTyping() {
+  if (socket && chatState.roomId) {
+    socket.emit('typing', { roomId: chatState.roomId, isTyping: true });
+    clearTimeout(typingTimeout);
+    typingTimeout = setTimeout(() => socket.emit('typing', { roomId: chatState.roomId, isTyping: false }), 1500);
+  }
+}
+
+function addChatBubble(text, type) {
+  const msgs = el('chat-msgs');
+  if (!msgs) return;
+  const div = document.createElement('div');
+  const time = new Date().toLocaleTimeString('uz-UZ', { hour:'2-digit', minute:'2-digit' });
+  if (type === 'sys') {
+    div.className = 'bubble-sys';
+    div.textContent = text;
+  } else {
+    div.className = `chat-bubble ${type === 'me' ? 'bubble-me' : 'bubble-them'}`;
+    div.innerHTML = `${text}<div class="bubble-time">${time}</div>`;
+  }
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function endChat() {
+  socket?.emit('leave_chat', { roomId: chatState.roomId });
+  chatState = { status:'idle', roomId:null };
+  el('chat-active').style.display = 'none';
+  el('chat-waiting').classList.remove('hidden');
+  toast('Suhbat yakunlandi');
+}
+
+/* ═══════════════════════════════════════════════════
+   PROFILE PAGE
+═══════════════════════════════════════════════════ */
+function profile() {
+  const u = USER || D.user;
+  setContent(`
+    <div class="profile-header">
+      <div class="profile-avatar-wrap">
+        <div class="profile-avatar">${(u.name||'T')[0].toUpperCase()}</div>
+      </div>
+      <div style="flex:1">
+        <div class="profile-name">${u.name||'Talaba'}</div>
+        <div class="profile-email">${u.email||''}</div>
+        <div class="profile-tags">
+          <span class="badge badge-accent">${u.faculty||'TATU'}</span>
+          <span class="badge badge-gray">${u.year||1}-kurs</span>
+          <span class="badge badge-green">✓ Faol talaba</span>
+          ${u.role==='admin'?'<span class="badge badge-yellow">⭐ Admin</span>':''}
+        </div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="editProfile()">✏️ Tahrirlash</button>
+    </div>
+
+    <div class="profile-stats">
+      <div class="profile-stat"><div class="profile-stat-val">${u.gpa||4.6}</div><div class="profile-stat-label">GPA</div></div>
+      <div class="profile-stat"><div class="profile-stat-val">${u.credits||18}</div><div class="profile-stat-label">Kreditlar</div></div>
+      <div class="profile-stat"><div class="profile-stat-val">92%</div><div class="profile-stat-label">O'zlashtirish</div></div>
+      <div class="profile-stat"><div class="profile-stat-val">${D.schedule.length}</div><div class="profile-stat-label">Darslar</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><h3>📊 Barcha baholar</h3></div>
+        <div style="padding:0 22px">
+          ${D.grades.map(g=>`
+            <div class="grade-row">
+              <span style="font-size:14px;font-weight:600">${g.subject}</span>
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="width:80px;height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+                  <div style="height:100%;background:${g.grade>=4.5?'var(--green)':g.grade>=3.5?'var(--yellow)':'var(--red)'};width:${g.grade/5*100}%;border-radius:3px"></div>
+                </div>
+                <span class="grade-val" style="font-size:16px">${g.grade}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3>⚙️ Profil ma'lumotlari</h3></div>
+        <div id="prof-view" style="padding:22px">
+          ${[
+            ['👤','Ism',u.name],['📧','Email',u.email],
+            ['🎓','Fakultet',u.faculty||'—'],['📅','Kurs',`${u.year||1}-kurs`],
+            ['🆔','Talaba ID',u.studentId||'—'],['📞','Telefon',u.phone||'—'],
+          ].map(([ico,lbl,val])=>`
+            <div style="display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--border)">
+              <span style="font-size:16px">${ico}</span>
+              <div><div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">${lbl}</div>
+              <div style="font-size:14px;font-weight:600">${val||'—'}</div></div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+function editProfile() {
+  const u = USER || D.user;
+  const form = document.getElementById('prof-view');
+  if (!form) return;
+  form.innerHTML = `
+    <div class="form-group"><label class="form-label">To'liq ism</label><input id="ep-name" class="form-input" value="${u.name||''}"/></div>
+    <div class="form-group"><label class="form-label">Telefon</label><input id="ep-phone" class="form-input" value="${u.phone||''}" placeholder="+998 90..."/></div>
+    <div class="form-group"><label class="form-label">Telegram</label><input id="ep-tg" class="form-input" value="${u.telegram||''}" placeholder="@username"/></div>
+    <div class="form-group"><label class="form-label">Bio</label><textarea id="ep-bio" class="form-input" rows="2">${u.bio||''}</textarea></div>
+    <button class="btn btn-primary" onclick="saveProfile()">Saqlash</button>
+    <button class="btn btn-ghost" onclick="profile()" style="margin-left:8px">Bekor qilish</button>
+  `;
+}
+
+async function saveProfile() {
+  const name = v('ep-name'), phone = v('ep-phone');
+  const updates = { name, phone, telegram: v('ep-tg'), bio: v('ep-bio') };
+  if (USER) Object.assign(USER, updates);
+  else Object.assign(D.user, updates);
+  el('sb-name').textContent = name.split(' ')[0];
+  el('sb-avatar').textContent = name[0].toUpperCase();
+  toast('Profil saqlandi ✓');
+  await api('PUT', '/auth/profile', updates);
+  profile();
+}
+
+/* ═══════════════════════════════════════════════════
+   SOCKET.IO
+═══════════════════════════════════════════════════ */
+function initSocket() {
+  try {
+    socket = io('http://localhost:5000');
+
+    socket.on('connect', () => console.log('🔌 Socket ulandi'));
+    socket.on('disconnect', () => console.log('❌ Socket uzildi'));
+
+    socket.on('waiting', () => {
+      chatState.status = 'waiting';
+    });
+
+    socket.on('matched', ({ roomId, partner }) => {
+      chatState.status = 'chatting';
+      chatState.roomId = roomId;
+      const searching = el('chat-searching');
+      const active = el('chat-active');
+      if (searching) searching.classList.add('hidden');
+      if (active) active.style.display = 'flex';
+      addChatBubble('Suhbatdosh topildi! Salomlashing 👋', 'sys');
+    });
+
+    socket.on('receive_message', ({ message, senderId }) => {
+      if (senderId !== socket.id) addChatBubble(message, 'them');
+    });
+
+    socket.on('partner_typing', ({ isTyping }) => {
+      const typEl = el('chat-typing');
+      if (typEl) typEl.classList.toggle('hidden', !isTyping);
+    });
+
+    socket.on('partner_disconnected', ({ message }) => {
+      addChatBubble(message, 'sys');
+      chatState = { status:'idle', roomId:null };
+    });
+
+    socket.on('system_message', ({ text }) => addChatBubble(text, 'sys'));
+
+  } catch(e) {
+    // Socket.io server mavjud bo'lmasa demo rejim ishlaydi
+    console.log('Socket.io ulanmadi, demo rejimda ishlanmoqda');
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   UTILITIES
+═══════════════════════════════════════════════════ */
+function timeAgo(date) {
+  const diff = Date.now() - new Date(date);
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return 'Hozirgina';
+  if (m < 60) return `${m} daqiqa oldin`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} soat oldin`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? 'Kecha' : `${d} kun oldin`;
+}
+
+let toastTimer;
+function toast(msg, type = 'success') {
+  const container = el('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.innerHTML = `<span>${type==='success'?'✅':type==='error'?'❌':'ℹ️'}</span> ${msg}`;
+  container.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); }, 3500);
+}
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+(async () => {
+  if (TOKEN) {
+    const data = await api('GET', '/auth/me');
+    if (data?.user) {
+      USER = data.user;
+      enterDash();
+      return;
+    } else {
+      // Token bekor — demo bilan davom et
+      TOKEN = null; localStorage.removeItem('tp_token');
+    }
+  }
+})();
+</script>
+</body>
+</html>
